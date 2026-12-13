@@ -16,7 +16,7 @@ cask "mozkey" do
 
   pkg "Mozkey_v#{version}_macos_universal.pkg"
 
-  uninstall pkgutil: /^org\.mozc\.pkg\.JapaneseInput$/
+  uninstall pkgutil: "org.mozc.pkg.JapaneseInput"
 
   caveats <<~EOS
     Log out and back in, then add Hiragana (Mozkey) in System Settings
