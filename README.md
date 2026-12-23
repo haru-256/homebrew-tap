@@ -33,3 +33,13 @@ brew install --cask haru-256/tap/mozkey
 ```ruby
 cask "haru-256/tap/mozkey", trusted: true
 ```
+
+## Cask の更新
+
+GitHub Actions の [Update Mozkey](https://github.com/haru-256/homebrew-tap/actions/workflows/update-mozkey.yml) は毎日午前9時（日本時間）に最新の正式版を確認する。手動で実行する場合は **Run workflow** を選ぶ。
+
+新版がある場合は macOS 版の PKG をダウンロードし、SHA-256 をリリース添付の `SHA256SUMS.txt` と照合する。一致した場合のみ `automation/update-mozkey` ブランチで更新 PR を作成する。すでに PR があれば同じ PR を更新する。
+
+マージは手動で行う。配布元がリリースを撤回しても PR は自動で閉じないため、マージ前に PR 内のリンクから公開状況を確認する。
+
+ローカルではリポジトリのルートで `make update-mozkey` を実行する。`brew` は不要。更新対象は `Casks/mozkey.rb` のみで、Mac にインストール済みの Mozkey は変更しない。

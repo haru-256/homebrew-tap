@@ -1,0 +1,43 @@
+name: Update Mozkey
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 09:00 JST
+  workflow_dispatch:
+
+concurrency: update-mozkey
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Check for a new release and verify the package
+        id: update
+        run: |
+          make update-mozkey
+          if ! git diff --quiet -- Casks/mozkey.rb; then
+            awk -F '"' '/^  version / {print "version=" $2}' Casks/mozkey.rb >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create or update the pull request
+        if: steps.update.outputs.version != ''
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/update-mozkey
+          add-paths: Casks/mozkey.rb
+          commit-message: "chore: Mozkey を ${{ steps.update.outputs.version }} に更新"
+          title: "Mozkey を ${{ steps.update.outputs.version }} に更新"
+          body: |
+            [Mozkey v${{ steps.update.outputs.version }} のリリースノート](https://github.com/koyasi777/mozkey/releases/tag/v${{ steps.update.outputs.version }})
+
+            macOS 版の PKG をダウンロードし、SHA-256 がリリース添付の `SHA256SUMS.txt` と一致することを確認しました。
