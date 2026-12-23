@@ -6,7 +6,7 @@
 
 - MozkeyとMozcは、インストール先の `/Library/Input Methods/Mozc.app` とPackage IDの `org.mozc.pkg.JapaneseInput` を共有する。同じMacでは共存できない。既存のMozcを残したい場合は、このCaskをインストールしない。
 - Mozcに戻すときは、先に `brew uninstall --cask haru-256/tap/mozkey` を実行する。Mozcを入れ直してからこのCaskを削除すると、共通のPackage IDを通じてMozcのファイルも削除されるおそれがある。
-- v1.2.0のPKGは未署名・未公証。インストールには管理者権限が必要。 [Mozkey v1.2.0のリリースノート](https://github.com/koyasi777/mozkey/releases/tag/v1.2.0)
+- [Mozkey v1.4.0](https://github.com/koyasi777/mozkey/releases/tag/v1.4.0) のPKGは未署名・未公証。インストール前に対象バージョンの[リリースノート](https://github.com/koyasi777/mozkey/releases)で署名と公証の状況を確認する。インストールには管理者権限が必要。
 
 ## インストール
 
@@ -33,3 +33,13 @@ brew install --cask haru-256/tap/mozkey
 ```ruby
 cask "haru-256/tap/mozkey", trusted: true
 ```
+
+## Cask の更新
+
+GitHub Actions の [Update Mozkey](https://github.com/haru-256/homebrew-tap/actions/workflows/update-mozkey.yml) は毎日午前9時（日本時間）に最新の正式版を確認する。手動で実行する場合は **Run workflow** を選ぶ。
+
+新版がある場合は macOS 版の PKG をダウンロードし、SHA-256 をリリース添付の `SHA256SUMS.txt` と照合する。一致した場合のみ `automation/update-mozkey` ブランチで更新 PR を作成する。すでに PR があれば同じ PR を更新する。
+
+マージは手動で行う。配布元がリリースを撤回しても PR は自動で閉じないため、マージ前に PR 内のリンクから公開状況を確認する。
+
+ローカルではリポジトリのルートで `make update-mozkey` を実行する。`brew` は不要。更新対象は `Casks/mozkey.rb` のみで、Mac にインストール済みの Mozkey は変更しない。
