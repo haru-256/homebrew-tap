@@ -1,14 +1,32 @@
 # homebrew-tap
 
-[Mozkey](https://github.com/koyasi777/mozkey) をこのMacで管理するためのHomebrew Cask。
+日本語入力用の Homebrew Cask を管理する。
 
-## インストール前の注意
+## [Exner IME](https://exner.jp/)
+
+Apple Silicon 搭載の Mac（macOS 13 以降）で、dotfiles のルートから Exner だけを導入する場合は次を実行する。
+
+```sh
+mise bootstrap packages apply brew-cask:haru-256/tap/exner
+```
+
+公式 DMG 内の未署名の PKG（1.4.0）を管理者権限で実行し、`/Library/Input Methods/ExnerIME.app` にインストールする。システム設定の「キーボード → テキスト入力 → 編集」で「Exner IME」を追加する。
+
+GitHub Actions の [Update Exner](https://github.com/haru-256/homebrew-tap/actions/workflows/update-exner.yml) は毎日午前9時（日本時間）に[公式の配布情報](https://exner.jp/download/latest.json)を確認する。手動実行も可能。
+
+新版がある場合は macOS 版の DMG をダウンロードし、SHA-256 が公式の値と一致した場合のみ `automation/update-exner` ブランチで更新 PR を作成または更新する。マージは手動で行う。
+
+ローカルで Cask を更新する場合は `make update-exner` を実行する。インストール済みの Exner は変更しない。
+
+## [Mozkey](https://github.com/koyasi777/mozkey)
+
+### インストール前の注意
 
 - MozkeyとMozcは、インストール先の `/Library/Input Methods/Mozc.app` とPackage IDの `org.mozc.pkg.JapaneseInput` を共有する。同じMacでは共存できない。既存のMozcを残したい場合は、このCaskをインストールしない。
 - Mozcに戻すときは、先に `brew uninstall --cask haru-256/tap/mozkey` を実行する。Mozcを入れ直してからこのCaskを削除すると、共通のPackage IDを通じてMozcのファイルも削除されるおそれがある。
 - [Mozkey v1.4.0](https://github.com/koyasi777/mozkey/releases/tag/v1.4.0) のPKGは未署名・未公証。インストール前に対象バージョンの[リリースノート](https://github.com/koyasi777/mozkey/releases)で署名と公証の状況を確認する。インストールには管理者権限が必要。
 
-## インストール
+### インストール
 
 このMacでは、作業ツリーを `haru-256/tap` としてローカルに登録済み。
 
@@ -34,7 +52,7 @@ brew install --cask haru-256/tap/mozkey
 cask "haru-256/tap/mozkey", trusted: true
 ```
 
-## Cask の更新
+### Cask の更新
 
 GitHub Actions の [Update Mozkey](https://github.com/haru-256/homebrew-tap/actions/workflows/update-mozkey.yml) は毎日午前9時（日本時間）に最新の正式版を確認する。手動で実行する場合は **Run workflow** を選ぶ。
 
