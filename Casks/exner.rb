@@ -1,6 +1,6 @@
 cask "exner" do
-  version "1.4.0"
-  sha256 "ffe3bf78c5b4ae827f23bc4888554de2a8aa59441f7f59d67b919d7b98c9fb8c"
+  version "1.5.1"
+  sha256 "97e4f739e091a023f26b0b7186f8ff36e97f12ca36a10e26519d19f8542ca3c1"
 
   url "https://exner.jp/download/#{version}/exner-ime-#{version}-macos-arm64.dmg"
   name "Exner IME"

@@ -11,7 +11,8 @@ if [[ ! "$current_sha" =~ ^[0-9a-f]{64}$ ||
     exit 1
 fi
 
-release=$(curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://exner.jp/download/latest.json |
+curl_opts=(-fSL --proto '=https' --proto-redir '=https' --connect-timeout 10)
+release=$(curl "${curl_opts[@]}" -s --max-time 30 --retry 3 https://exner.jp/download/latest.json |
     jq -ser --arg current "$current" --arg template "$url_template" '
         def version:
             if type == "string" and test("\\A(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\z") then
@@ -30,11 +31,12 @@ release=$(curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 https://e
             error("Exner の macOS 版の URL または SHA-256 が不正です。")
         else
             [$latest, $file.url, $file.sha256,
+                (if ($file.size | type) == "number" and $file.size > 0 then $file.size else 0 end),
                 (if $latest_parts > $current_parts then "upgrade" else "skip" end)] |
             @tsv
         end
     ')
-IFS=$'\t' read -r latest url expected action <<< "$release"
+IFS=$'\t' read -r latest url expected size action <<< "$release"
 
 if [[ "$action" == skip ]]; then
     if [[ "$latest" == "$current" && "$expected" != "$current_sha" ]]; then
@@ -45,7 +47,13 @@ if [[ "$action" == skip ]]; then
     exit 0
 fi
 
-actual=$(curl -fsSL --proto '=https' --proto-redir '=https' "$url" | shasum -a 256 | awk '{print $1}')
+size_label=$(LC_ALL=C awk -v bytes="$size" 'BEGIN { if (bytes > 0) printf "（%.1f MB）", bytes / 1000000 }')
+echo "Exner $latest の DMG${size_label}をダウンロードしています。" >&2
+progress=--silent
+if [[ -t 2 ]]; then
+    progress=--progress-bar
+fi
+actual=$(curl "${curl_opts[@]}" "$progress" --max-time 600 "$url" | shasum -a 256 | awk '{print $1}')
 if [[ "$actual" != "$expected" ]]; then
     echo "Exner $latest の DMG の SHA-256 が一致しません。" >&2
     exit 1

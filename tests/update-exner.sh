@@ -16,12 +16,17 @@ set -eu
 url="https://exner.jp/download/$version/exner-ime-$version-macos-arm64.dmg"
 case "${!#}" in
     https://exner.jp/download/latest.json)
+        printf '%s\n' "$@" > manifest-arguments
         jq -cn --arg version "$version" --arg url "$url${url_suffix:-}" --arg sha "$checksum" \
             --argjson schema "${schema:-1}" \
-            '{schema: $schema, version: $version, files: {"macos-arm64": {url: $url, sha256: $sha}}}'
+            '{schema: $schema, version: $version, files: {"macos-arm64": {url: $url, sha256: $sha, size: 511126266}}}'
         exit "${manifest_status:-0}" ;;
     "$url")
+        printf '%s\n' "$@" > download-arguments
         printf '%s\n' "$url" >> downloads
+        if [[ -n "${update_stderr:-}" ]]; then
+            cp "$update_stderr" stderr-before-download
+        fi
         printf abc
         exit "${download_status:-0}" ;;
     *) exit 22 ;;
@@ -43,9 +48,15 @@ sed -e 's/1\.9\.0/1.10.0/' -e "s/00000000000000000000000000000000000000000000000
 cask=Casks/exner.rb
 update="$root/scripts/update-exner.sh"
 cp original "$cask"
-"$update"
+update_stderr="$tmp/update-stderr" "$update" 2> update-stderr
 diff -u expected "$cask"
 [[ $(wc -l < downloads) -eq 1 ]]
+grep -Fq '1.10.0' stderr-before-download
+grep -Fq '511.1 MB' stderr-before-download
+for arguments in manifest-arguments download-arguments; do
+    grep -Fxq -- --connect-timeout "$arguments"
+    grep -Fxq -- --max-time "$arguments"
+done
 
 : > downloads
 "$update"
@@ -74,4 +85,5 @@ reject_update '同じバージョンでの SHA-256 の変更' env version=1.9.0 
 [[ ! -s downloads ]]
 
 reject_update 'DMG の取得失敗' env download_status=22 "$update"
+reject_update 'DMG の取得タイムアウト' env download_status=28 "$update"
 reject_update 'DMG の SHA-256 の不一致' env checksum="$(printf '%064d' 1)" "$update"
