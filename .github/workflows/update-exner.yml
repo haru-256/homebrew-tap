@@ -9,7 +9,7 @@ concurrency: update-exner
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 15
     permissions:
       contents: write
@@ -42,4 +42,4 @@ jobs:
             [Exner の公式配布情報](https://exner.jp/download/latest.json)
 
             macOS 版の DMG をダウンロードし、SHA-256 が公式の配布情報と一致することを確認しました。
-            マージ前に DMG 内の PKG のパスとパッケージ ID が Cask の指定と一致するか確認してください。
+            DMG 内の PKG のパスを Cask に反映し、パッケージ ID とバージョンの一致を確認しました。

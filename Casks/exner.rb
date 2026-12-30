@@ -9,7 +9,7 @@ cask "exner" do
 
   depends_on arch: :arm64, macos: :ventura
 
-  pkg "Exner IME インストーラー.app/Contents/Resources/exner-ime-#{version}-macos-arm64.pkg"
+  pkg "Exner 日本語入力 インストーラー.app/Contents/Resources/exner-ime-#{version}-macos-arm64.pkg"
 
   uninstall pkgutil: "jp.exner.inputmethod.ExnerIME.pkg"
 

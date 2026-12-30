@@ -10,13 +10,15 @@ Apple Silicon 搭載の Mac（macOS 13 以降）で、dotfiles のルートか�
 mise bootstrap packages apply brew-cask:haru-256/tap/exner
 ```
 
-公式 DMG 内の未署名の PKG（1.4.0）を管理者権限で実行し、`/Library/Input Methods/ExnerIME.app` にインストールする。システム設定の「キーボード → テキスト入力 → 編集」で「Exner IME」を追加する。
+公式 DMG 内の未署名の PKG（1.5.1）を管理者権限で実行し、`/Library/Input Methods/ExnerIME.app` にインストールする。システム設定の「キーボード → テキスト入力 → 編集」で「Exner IME」を追加する。
 
 GitHub Actions の [Update Exner](https://github.com/haru-256/homebrew-tap/actions/workflows/update-exner.yml) は毎日午前9時（日本時間）に[公式の配布情報](https://exner.jp/download/latest.json)を確認する。手動実行も可能。
 
-新版がある場合は macOS 版の DMG をダウンロードし、SHA-256 が公式の値と一致した場合のみ `automation/update-exner` ブランチで更新 PR を作成または更新する。マージは手動で行う。
+新版がある場合は macOS 版の DMG の SHA-256 を公式の値と照合し、読み取り専用でマウントする。PKG が一つだけあり、パスが想定の形式で、パッケージ ID とバージョンが一致した場合に限り、Cask のバージョン、SHA-256、PKG のパスを更新する。
 
-ローカルで Cask を更新する場合は `make update-exner` を実行する。インストール済みの Exner は変更しない。
+変更があれば `automation/update-exner` ブランチで更新 PR を作成または更新する。マージは手動で行う。
+
+ローカルで Cask を更新する場合は macOS で `make update-exner` を実行する。インストール済みの Exner は変更しない。
 
 ## [Mozkey](https://github.com/koyasi777/mozkey)
 

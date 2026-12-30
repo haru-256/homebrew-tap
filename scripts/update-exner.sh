@@ -53,18 +53,62 @@ progress=--silent
 if [[ -t 2 ]]; then
     progress=--progress-bar
 fi
-actual=$(curl "${curl_opts[@]}" "$progress" --max-time 600 "$url" | shasum -a 256 | awk '{print $1}')
+work=$(mktemp -d "Casks/.exner.XXXXXX")
+mountpoint="$PWD/$work/mount"
+mounted=false
+cleanup() {
+    if [[ "$mounted" == true ]]; then
+        hdiutil detach "$mountpoint" >/dev/null || return 1
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+curl "${curl_opts[@]}" "$progress" --max-time 600 "$url" > "$work/exner.dmg"
+actual=$(shasum -a 256 "$work/exner.dmg" | awk '{print $1}')
 if [[ "$actual" != "$expected" ]]; then
     echo "Exner $latest の DMG の SHA-256 が一致しません。" >&2
     exit 1
 fi
 
-tmp=$(mktemp "$cask.XXXXXX")
-trap 'rm -f "$tmp"' EXIT
+hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mountpoint" "$work/exner.dmg" >/dev/null
+mounted=true
+find "$mountpoint" -name '*.pkg' -print0 > "$work/packages"
+packages=()
+while IFS= read -r -d '' path; do
+    packages+=("$path")
+done < "$work/packages"
+if [[ ${#packages[@]} != 1 || ! -f "${packages[0]}" || -L "${packages[0]}" ]]; then
+    echo 'DMG 内の PKG を一つに特定できません。' >&2
+    exit 1
+fi
+relative=${packages[0]#"$mountpoint/"}
+app=${relative%%/*}
+# DMG 由来の名前を Ruby の文字列に埋め込むため、使用できる文字を制限する。
+if [[ "$relative" != "$app/Contents/Resources/exner-ime-$latest-macos-arm64.pkg" ]] ||
+    ! jq -en --arg app "$app" '$app | test("\\AExner [A-Za-z0-9 一-龯ぁ-んァ-ヶー.-]+\\.app\\z")' >/dev/null; then
+    echo 'Exner の PKG のパスが想定した形式と異なります。' >&2
+    exit 1
+fi
+pkgutil --expand "${packages[0]}" "$work/expanded"
+hdiutil detach "$mountpoint" >/dev/null
+mounted=false
+info=("$work"/expanded/*.pkg/PackageInfo)
+expected_id=$(sed -nE 's/^  uninstall pkgutil: "([^"]+)"$/\1/p' "$cask")
+if [[ ${#info[@]} != 1 || ! -f "${info[0]}" || -z "$expected_id" ||
+      $(xmllint --nonet --xpath 'string(/pkg-info/@identifier)' "${info[0]}") != "$expected_id" ||
+      $(xmllint --nonet --xpath 'string(/pkg-info/@version)' "${info[0]}") != "$latest" ]]; then
+    echo 'Exner のパッケージ ID またはバージョンを確認できません。' >&2
+    exit 1
+fi
+
+pkg="$app/Contents/Resources/exner-ime-#{version}-macos-arm64.pkg"
+tmp="$work/exner.rb"
 sed -E -e "s/^  version \".*\"$/  version \"$latest\"/" \
-       -e "s/^  sha256 \".*\"$/  sha256 \"$actual\"/" "$cask" > "$tmp"
+       -e "s/^  sha256 \".*\"$/  sha256 \"$actual\"/" \
+       -e "s|^  pkg \".*\"$|  pkg \"$pkg\"|" "$cask" > "$tmp"
 grep -Fxq "  version \"$latest\"" "$tmp"
 grep -Fxq "  sha256 \"$actual\"" "$tmp"
+grep -Fxq "  pkg \"$pkg\"" "$tmp"
 chmod 644 "$tmp"
 mv "$tmp" "$cask"
 echo "Exner を $current から $latest に更新しました。"
